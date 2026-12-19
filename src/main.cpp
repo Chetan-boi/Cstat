@@ -3,39 +3,38 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/ps/IOPowerSources.h>
 #include <string>
+#include <optional>
 #include <vector>
 #include <sys/cdefs.h>
 
-typedef struct BatteryStatus {
+struct BatteryStatus {
   int percent = -1;
-  std::string status;
+  std::string powerSourceState;
+  bool isCharging = false;
   int timeTillEmpty = -1;
-} BatteryStatus;
+  int timeTillFull = -1;
+};
 
-//BatteryStatus getBatteryStatus() {}
-
-int main() {
-  std::cout << "Hello, World!" << std::endl;
+std::optional<BatteryStatus> getBatteryStatus() {
   CFTypeRef blob = IOPSCopyPowerSourcesInfo();
   CFArrayRef ps = IOPSCopyPowerSourcesList(blob); // Pass one of these to IPOSGetPowerSourceDescription()
   CFIndex CFArrayCount = CFArrayGetCount(ps);
   if (CFArrayCount == 0) {
     std::cerr << "Error: No power sources found" << std::endl;
-    return 1;
+    return std::nullopt;
   }
   auto ps0 = CFArrayGetValueAtIndex(ps, 0);
   CFDictionaryRef detail = IOPSGetPowerSourceDescription(blob, ps0);
   CFIndex count = CFDictionaryGetCount(detail);
-  CFShow(detail);
 
-  //std::vector<const void*> keys(count);
-  //std::vector<const void*> values(count);
+  BatteryStatus batteryStatus = {};
+  auto percent = static_cast<CFNumberRef>(
+    CFDictionaryGetValue(detail, CFSTR("Current Capacity")) );
+  CFNumberGetValue(percent, kCFNumberIntType, &batteryStatus.percent);
+  return batteryStatus;
+}
 
-  //CFDictionaryGetKeysAndValues(detail, keys.data(), values.data());
-
-  //for (int i = 0; i < count; i++) {
-  //  CFStringRef key = static_cast<CFStringRef>(key[i]);
-  //  CFStringRef value = static_cast<CFStringRef>(value[i]);
-  //  std::cout << key << " " << value << std::endl;
-  //}
+int main() {
+  auto batteryStatus = getBatteryStatus();
+  std::cout << batteryStatus->percent << std::endl;
 }
