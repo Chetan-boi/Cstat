@@ -18,3 +18,5 @@ cmake-build-*/
 # VS Code (in case you or a collaborator open it in VS Code)
 .vscode/
 REFERENCE
+
+OUTPUT.txt

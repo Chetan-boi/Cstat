@@ -10,6 +10,7 @@ struct BatteryStatus {
   int percent = -1;
   std::string powerSourceState;
   bool isCharging = false;
+  bool lowPower = false;
   int timeTillEmpty = 0;
   int timeTillFull = 0;
 };
@@ -20,23 +21,27 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
     os << "⬇︎";
   }
   //else what other power states there may be
+  if (bs.isCharging) {
+    os << " ⚡";
+  }
 
   os << '\t';
   // TODO: Add gradient
   const int filled = (bs.percent + 5) / 10;
-
+  if (bs.lowPower) {
+    int r = 255, g = 214, b = 3;
+    os << std::format("\033[38;2;{};{};{}m",r,g,b); // Amber -
+  }
   for (int i = 0; i < filled; i++) {
     os << "█";
   }
   for (int i = filled; i < 10; i++) {
     os << "░";
   }
-
-  os << "\t" << bs.percent << "%\t";
-  if (bs.isCharging) {
-    os << " ⚡";
+  os << "\t" << bs.percent << "%\n";
+  if (bs.lowPower) {
+    os << "\033[0m"; // Reset Amber -
   }
-  os << '\n';
   if (bs.timeTillEmpty) {
     os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\n";
   } else {
@@ -57,7 +62,6 @@ BatteryStatus getBatteryStatus() {
   const auto ps0 = CFArrayGetValueAtIndex(ps, 0);
   const CFDictionaryRef detail = IOPSGetPowerSourceDescription(blob, ps0);
   CFShow(detail);
-  std::cerr << std::flush;
   CFIndex count = CFDictionaryGetCount(detail);
 
   BatteryStatus batteryStatus = {};
@@ -81,6 +85,11 @@ BatteryStatus getBatteryStatus() {
   auto chargingStatus = static_cast<CFBooleanRef>(
       CFDictionaryGetValue(detail, CFSTR("Is Charging")));
   batteryStatus.isCharging = CFBooleanGetValue(chargingStatus);
+
+  // Low Power Mode
+  auto lowPower = static_cast<CFBooleanRef>(
+      CFDictionaryGetValue(detail, CFSTR("LPM Active")));
+  batteryStatus.lowPower = CFBooleanGetValue(lowPower);
 
   // Get Power Source State
   auto powerSource = static_cast<CFStringRef>(
