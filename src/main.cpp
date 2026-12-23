@@ -23,13 +23,16 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
 
   os << '\t';
   // TODO: Add gradient
-  for (int i = 1; i < bs.percent%10; i++) {
+  const int filled = (bs.percent + 5) / 10;
+
+  for (int i = 0; i < filled; i++) {
     os << "█";
   }
-  for (int i = bs.percent%10; i <= 10; i++) {
-    os << "▒";
+  for (int i = filled; i < 10; i++) {
+    os << "░";
   }
-  std::cout << "\t" << bs.percent << "%\t";
+
+  os << "\t" << bs.percent << "%\t";
   if (bs.isCharging) {
     os << " ⚡";
   }
@@ -54,6 +57,7 @@ BatteryStatus getBatteryStatus() {
   const auto ps0 = CFArrayGetValueAtIndex(ps, 0);
   const CFDictionaryRef detail = IOPSGetPowerSourceDescription(blob, ps0);
   CFShow(detail);
+  std::cerr << std::flush;
   CFIndex count = CFDictionaryGetCount(detail);
 
   BatteryStatus batteryStatus = {};
