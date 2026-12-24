@@ -1,10 +1,10 @@
 #include "batteryStatus.hpp"
+#include "cpuStats.hpp"
 
 #include <iostream>
 #include <ostream>
 #include <string>
 #include <vector>
-#include <iostream>
 
 int main() {
   const BatteryStatus batteryStatus = getBatteryStatus();

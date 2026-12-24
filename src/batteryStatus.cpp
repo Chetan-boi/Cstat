@@ -1,44 +1,45 @@
 #include "batteryStatus.hpp"
 
-#include <ostream>
-#include <iostream>
-#include <sys/cdefs.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include <IOKit/ps/IOPSKeys.h>
 #include <IOKit/ps/IOPowerSources.h>
+#include <iostream>
+#include <ostream>
+#include <sys/cdefs.h>
 
 std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
-    os << "Battery Status\n\n";
-    if (bs.powerSourceState == "Battery Power") {
-        os << "⬇︎";
-    }
-    //else what other power states there may be
-    if (bs.isCharging) {
-        os << " ⚡";
-    }
+  os << "Battery Status\n\n";
+  if (bs.powerSourceState == "Battery Power") {
+    os << "⬇︎";
+  }
+  // else what other power states there may be
+  if (bs.isCharging) {
+    os << " ⚡";
+  }
 
-    os << '\t';
-    // TODO: Add gradient
-    const int filled = (bs.percent + 5) / 10;
-    if (bs.lowPower) {
-        int r = 255, g = 214, b = 3;
-        os << std::format("\033[38;2;{};{};{}m",r,g,b); // Amber
-    }
-    for (int i = 0; i < filled; i++) {
-        os << "█";
-    }
-    for (int i = filled; i < 10; i++) {
-        os << "░";
-    }
-    os << "\t" << bs.percent << "%\n";
-    if (bs.lowPower) {
-        os << "\033[0m"; // Reset Amber
-    }
-    if (bs.timeTillEmpty) {
-        os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\n";
-    } else {
-        os << "Time Till Full: " << bs.timeTillFull << " Minutes\n";
-    }
-    return os;
+  os << '\t';
+  // TODO: Add gradient
+  const int filled = (bs.percent + 5) / 10;
+  if (bs.lowPower) {
+    int r = 255, g = 214, b = 3;
+    os << std::format("\033[38;2;{};{};{}m", r, g, b); // Amber
+  }
+  for (int i = 0; i < filled; i++) {
+    os << "█";
+  }
+  for (int i = filled; i < 10; i++) {
+    os << "░";
+  }
+  os << "\t" << bs.percent << "%\n";
+  if (bs.lowPower) {
+    os << "\033[0m"; // Reset Amber
+  }
+  if (bs.timeTillEmpty) {
+    os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\n";
+  } else {
+    os << "Time Till Full: " << bs.timeTillFull << " Minutes\n";
+  }
+  return os;
 }
 
 BatteryStatus getBatteryStatus() {
@@ -58,22 +59,23 @@ BatteryStatus getBatteryStatus() {
 
   // Get Percentage
   auto percent = static_cast<CFNumberRef>(
-      CFDictionaryGetValue(detail, CFSTR("Current Capacity")));
+      CFDictionaryGetValue(detail, CFSTR(kIOPSCurrentCapacityKey)));
   CFNumberGetValue(percent, kCFNumberIntType, &batteryStatus.percent);
 
   // Get Time Till Empty
   auto timeTillEmpty = static_cast<CFNumberRef>(
-      CFDictionaryGetValue(detail, CFSTR("Time to Empty")));
-  CFNumberGetValue(timeTillEmpty, kCFNumberIntType, &batteryStatus.timeTillEmpty);
+      CFDictionaryGetValue(detail, CFSTR(kIOPSTimeToEmptyKey)));
+  CFNumberGetValue(timeTillEmpty, kCFNumberIntType,
+                   &batteryStatus.timeTillEmpty);
 
   // Get Time Till
   auto timeTillFull = static_cast<CFNumberRef>(
-      CFDictionaryGetValue(detail, CFSTR("Time to Full Charge")));
+      CFDictionaryGetValue(detail, CFSTR(kIOPSTimeToFullChargeKey)));
   CFNumberGetValue(timeTillFull, kCFNumberIntType, &batteryStatus.timeTillFull);
 
   // Get Charging Status
   auto chargingStatus = static_cast<CFBooleanRef>(
-      CFDictionaryGetValue(detail, CFSTR("Is Charging")));
+      CFDictionaryGetValue(detail, CFSTR(kIOPSIsChargingKey)));
   batteryStatus.isCharging = CFBooleanGetValue(chargingStatus);
 
   // Low Power Mode
@@ -83,7 +85,7 @@ BatteryStatus getBatteryStatus() {
 
   // Get Power Source State
   auto powerSource = static_cast<CFStringRef>(
-      CFDictionaryGetValue(detail, CFSTR("Power Source State")));
+      CFDictionaryGetValue(detail, CFSTR(kIOPSPowerSourceStateKey)));
   char buffer[1000];
   CFStringGetCString(powerSource, buffer, sizeof(buffer),
                      kCFStringEncodingUTF8);
