@@ -7,40 +7,7 @@
 #include <ostream>
 #include <sys/cdefs.h>
 
-std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
-  os << "Battery Status\n\n";
-  if (bs.powerSourceState == "Battery Power") {
-    os << "⬇︎";
-  }
-  // else what other power states there may be
-  if (bs.isCharging) {
-    os << " ⚡";
-  }
-
-  os << '\t';
-  // TODO: Add gradient
-  const int filled = (bs.percent + 5) / 10;
-  if (bs.lowPower) {
-    int r = 255, g = 214, b = 3;
-    os << std::format("\033[38;2;{};{};{}m", r, g, b); // Amber
-  }
-  for (int i = 0; i < filled; i++) {
-    os << "█";
-  }
-  for (int i = filled; i < 10; i++) {
-    os << "░";
-  }
-  os << "\t" << bs.percent << "%\n";
-  if (bs.lowPower) {
-    os << "\033[0m"; // Reset Amber
-  }
-  if (bs.timeTillEmpty) {
-    os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\n";
-  } else {
-    os << "Time Till Full: " << bs.timeTillFull << " Minutes\n";
-  }
-  return os;
-}
+#include "utils.hpp"
 
 BatteryStatus getBatteryStatus() {
   const CFTypeRef blob = IOPSCopyPowerSourcesInfo();

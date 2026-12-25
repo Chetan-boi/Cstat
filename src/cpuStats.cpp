@@ -1,4 +1,5 @@
 #include "cpuStats.hpp"
+#include "utils.hpp"
 
 #include <iostream>
 #include <format>
@@ -8,47 +9,6 @@
 #include <chrono>
 #include <format>
 #include <thread>
-
-static std::ostream& operator<<(std::ostream& os, const CoreType type) {
-    switch (type) {
-        case CoreType::Performance:
-            os << std::format("\033[38;2;{};{};{}m",180,130,225);
-            os << "P";
-            break;
-        case CoreType::Efficiency:
-            os << std::format("\033[38;2;{};{};{}m",94,210,190);
-            os << "E";
-            break;
-        default:
-            os << std::format("\033[38;2;{};{};{}m",130,130,130);
-            os << "?";
-            break;
-    }
-    os << "\033[0m";
-    return os;
-}
-
-std::ostream& operator<<(std::ostream& os, const CpuCoreStats& core) {
-    return os << "Core" << core.core_index
-              << " [" << core.type << "]: "
-              << std::format("{:.0f}", core.usage) << "%";
-}
-
-std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
-    os << "Cpu STATS\n\n";
-    os << "CPU: " << stats.name << '\n'
-       << "Usage: " << std::format("{:.2f}",stats.usage) << "% | Temp: " << stats.temp_c << "°C\n"
-       << "Load Avg: " << stats.load_average[0] << ", "
-       << stats.load_average[1] << ", "
-       << stats.load_average[2] << '\n'
-       << "Cores (" << stats.core_count << "):\n";
-
-    for (const CpuCoreStats& core : stats.cores) {
-        os << "  " << core << '\n';
-    }
-    return os;
-}
-
 
 CpuStats getCpuStats() {
     CpuStats stats = {};
@@ -92,6 +52,7 @@ CpuStats getCpuStats() {
     processor_info_array_t core_info;
     mach_msg_type_number_t info_count;
 
+//  ------------------- ---This mac----         -------#define int----                     --------------  --uint--
     host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, reinterpret_cast<natural_t *>(&stats.core_count),
     &core_info, &info_count);
 
@@ -125,6 +86,7 @@ CpuStats getCpuStats() {
         core.usage = (core_new_used - core_prev_used) * 100 / (core_new_complete - core_prev_complete);
         stats.cores.push_back(core);
     }
-
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info), info_count * sizeof(processor_cpu_load_info_t));
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info2), info_count * sizeof(processor_cpu_load_info_t));
     return stats;
 }

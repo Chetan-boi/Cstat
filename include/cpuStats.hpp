@@ -26,4 +26,3 @@ struct CpuStats {
 };
 
 CpuStats getCpuStats();
-std::ostream& operator<<(std::ostream&, const CpuStats&);

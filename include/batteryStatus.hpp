@@ -12,5 +12,4 @@ struct BatteryStatus {
     int timeTillFull = 0;
 };
 
-std::ostream &operator<<(std::ostream&, const BatteryStatus&);
 BatteryStatus getBatteryStatus();
