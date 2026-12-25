@@ -17,7 +17,7 @@ struct CpuCoreStats {
 };
 
 struct CpuStats {
-    std::string name;
+    std::string name = std::string(1024, '\0');
     double usage{}; // in %
     double temp_c{};
     std::array<double, 3> load_average{};
@@ -25,3 +25,4 @@ struct CpuStats {
 };
 
 CpuStats getCpuStats();
+std::ostream& operator<<(std::ostream&, const CpuStats&);
