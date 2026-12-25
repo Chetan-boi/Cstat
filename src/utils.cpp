@@ -50,14 +50,14 @@ std::ostream& operator<<(std::ostream& os, const CpuCoreStats& core) {
 std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
     os << "Cpu STATS\n\n";
     os << "CPU: " << stats.name << '\n'
-       << "Usage: " << drawPercentBar(stats.usage) << " \nTemp: " << stats.temp_c << "°C\n"
+       << "Usage: " << drawPercentBar(stats.usage) << "\033[K\nTemp: " << stats.temp_c << "°C\033[K\n"
        << "Load Avg: " << stats.load_average[0] << ", "
        << stats.load_average[1] << ", "
-       << stats.load_average[2] << '\n'
+       << stats.load_average[2] << "\033[K\n"
        << "Cores (" << stats.core_count << "):\n";
 
     for (const CpuCoreStats& core : stats.cores) {
-        os << "  " << core << '\n';
+        os << "  " << core << "\033[K\n"; // \033[K clears leftovers from the old frame
     }
     return os;
 }
@@ -82,11 +82,11 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
     else {
         os << drawPercentBar(bs.percent);
     }
-    std::cout << '\n';
+    os << "\033[K\n";
     if (bs.timeTillEmpty) {
-        os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\n";
+        os << "Time Till Empty: " << bs.timeTillEmpty << " Minutes\033[K\n";
     } else {
-        os << "Time Till Full: " << bs.timeTillFull << " Minutes\n";
+        os << "Time Till Full: " << bs.timeTillFull << " Minutes\033[K\n";
     }
     return os;
 }

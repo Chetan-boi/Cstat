@@ -20,7 +20,6 @@ BatteryStatus getBatteryStatus() {
   }
   const auto ps0 = CFArrayGetValueAtIndex(ps, 0);
   const CFDictionaryRef detail = IOPSGetPowerSourceDescription(blob, ps0);
-  CFIndex count = CFDictionaryGetCount(detail);
 
   BatteryStatus batteryStatus = {};
 
@@ -57,5 +56,6 @@ BatteryStatus getBatteryStatus() {
   CFStringGetCString(powerSource, buffer, sizeof(buffer),
                      kCFStringEncodingUTF8);
   batteryStatus.powerSourceState = std::string(buffer);
+
   return batteryStatus;
 }

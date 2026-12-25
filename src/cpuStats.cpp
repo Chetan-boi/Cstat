@@ -7,7 +7,6 @@
 #include <sys/sysctl.h>
 #include <stdlib.h>
 #include <chrono>
-#include <format>
 #include <thread>
 
 CpuStats getCpuStats() {
@@ -23,25 +22,7 @@ CpuStats getCpuStats() {
 
     getloadavg(stats.load_average.data(), 3);
 
-    // get CPU usage %
-    host_cpu_load_info_data_t load_info; // Struct with int array 4 elements
-//  -----unsigned int----- ---------------- = ------------4-----------
-    mach_msg_type_number_t host_info_outCnt = HOST_CPU_LOAD_INFO_COUNT;
-
-//  ------------------------   --This mac---        ---------3----------  ---------------  --*int---   -int array-   -----count-----
-    host_statistics( mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&load_info), &host_info_outCnt);
-    double prev_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
-    double prev_used     = prev_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    host_statistics( mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&load_info), &host_info_outCnt);
-    double new_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
-    double new_used     = new_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
-
-    stats.usage = (new_used - prev_used) * 100 / (new_complete - prev_complete);
-
 // Cores stuff
-
     // get Core count
     size = sizeof(stats.core_count);
     if (sysctlbyname("machdep.cpu.core_count",&stats.core_count,&size,nullptr,0)) {
@@ -72,6 +53,8 @@ CpuStats getCpuStats() {
         e_core_count = 0;
     }
 
+    double used{};
+    double total{};
     for (int i = 0; i < stats.core_count; ++i) {
         double core_prev_complete = info[i].cpu_ticks[CPU_STATE_IDLE] + info[i].cpu_ticks[CPU_STATE_USER] + info[i].cpu_ticks[CPU_STATE_SYSTEM] + info[i].cpu_ticks[CPU_STATE_NICE];
         double core_prev_used     = core_prev_complete - info[i].cpu_ticks[CPU_STATE_IDLE];
@@ -85,8 +68,12 @@ CpuStats getCpuStats() {
         else core.type = CoreType::Performance;
         core.usage = (core_new_used - core_prev_used) * 100 / (core_new_complete - core_prev_complete);
         stats.cores.push_back(core);
+        used += core_new_used - core_prev_used;
+        total += core_new_complete - core_prev_complete;
     }
-    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info), info_count * sizeof(processor_cpu_load_info_t));
-    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info2), info_count * sizeof(processor_cpu_load_info_t));
+    // calc cpu usage
+    stats.usage = used / total * 100;
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info), info_count * sizeof(integer_t));
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info2), info_count * sizeof(integer_t));
     return stats;
 }
