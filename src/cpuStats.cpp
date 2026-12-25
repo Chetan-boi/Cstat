@@ -1,41 +1,37 @@
 #include "cpuStats.hpp"
 
 #include <iostream>
+#include <format>
 #include <mach/mach.h>
 #include <sys/sysctl.h>
 #include <stdlib.h>
+#include <chrono>
+#include <format>
 #include <thread>
-
-/*
- *
- * struct CpuCoreStats {
-     * size_t core_index;
-     * CoreType type;
-     * double usage{}; // in %
-     * //double temp_c{};
- * };
- * 
- * struct CpuStats {
-     * std::string name;
-     * double usage{}; // in %
-     * double temp_c{};
-     * std::array<double, 3> load_average{};
-     * std::vector<CpuCoreStats> cores;
- * };
-*/
 
 static std::ostream& operator<<(std::ostream& os, const CoreType type) {
     switch (type) {
-        case CoreType::Performance: return os << "P";
-        case CoreType::Efficiency:  return os << "E";
-        default:                    return os << "?";
+        case CoreType::Performance:
+            os << std::format("\033[38;2;{};{};{}m",180,130,225);
+            os << "P";
+            break;
+        case CoreType::Efficiency:
+            os << std::format("\033[38;2;{};{};{}m",94,210,190);
+            os << "E";
+            break;
+        default:
+            os << std::format("\033[38;2;{};{};{}m",130,130,130);
+            os << "?";
+            break;
     }
+    os << "\033[0m";
+    return os;
 }
 
 std::ostream& operator<<(std::ostream& os, const CpuCoreStats& core) {
     return os << "Core" << core.core_index
               << " [" << core.type << "]: "
-              << core.usage << "%";
+              << std::format("{:.0f}", core.usage) << "%";
 }
 
 std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
@@ -108,6 +104,13 @@ CpuStats getCpuStats() {
     &core_info2, &info_count);
     auto* info2 = reinterpret_cast<processor_cpu_load_info_t>(core_info2);
 
+    int e_core_count = 0;
+    size = sizeof(e_core_count);
+    if (sysctlbyname("hw.perflevel1.logicalcpu", &e_core_count, &size, nullptr, 0)) {
+        std::cerr << "Invalid Key : hw.perflevel1.logicalcpu";
+        e_core_count = 0;
+    }
+
     for (int i = 0; i < stats.core_count; ++i) {
         double core_prev_complete = info[i].cpu_ticks[CPU_STATE_IDLE] + info[i].cpu_ticks[CPU_STATE_USER] + info[i].cpu_ticks[CPU_STATE_SYSTEM] + info[i].cpu_ticks[CPU_STATE_NICE];
         double core_prev_used     = core_prev_complete - info[i].cpu_ticks[CPU_STATE_IDLE];
@@ -117,9 +120,11 @@ CpuStats getCpuStats() {
 
         CpuCoreStats core{};
         core.core_index = i;
-        core.type = CoreType::Efficiency; // placeholder until we look up the real type
+        if (i < e_core_count) core.type = CoreType::Efficiency;
+        else core.type = CoreType::Performance;
         core.usage = (core_new_used - core_prev_used) * 100 / (core_new_complete - core_prev_complete);
         stats.cores.push_back(core);
     }
+
     return stats;
 }
