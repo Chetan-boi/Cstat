@@ -9,7 +9,6 @@
 #include <vector>
 
 int main() {
-  std::cout << "\033[2J"; // clear the screen once
   while (true) {
       std::cout << "\033[H"; // back to the top left, draw over the old frame
       const BatteryStatus batteryStatus = getBatteryStatus();
