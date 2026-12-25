@@ -65,13 +65,6 @@ CpuStats getCpuStats() {
     }
     stats.name.resize(size-1);
 
-    // get Core count
-    size = sizeof(stats.core_count);
-    if (sysctlbyname("machdep.cpu.core_count",&stats.core_count,&size,nullptr,0)) {
-        std::cerr << "Invalid Key : machdep.cpu.core_count";
-        exit(1);
-    }
-
     getloadavg(stats.load_average.data(), 3);
 
     // get CPU usage %
@@ -84,11 +77,49 @@ CpuStats getCpuStats() {
     double prev_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
     double prev_used     = prev_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
     host_statistics( mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&load_info), &host_info_outCnt);
     double new_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
     double new_used     = new_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
 
     stats.usage = (new_used - prev_used) * 100 / (new_complete - prev_complete);
+
+// Cores stuff
+
+    // get Core count
+    size = sizeof(stats.core_count);
+    if (sysctlbyname("machdep.cpu.core_count",&stats.core_count,&size,nullptr,0)) {
+        std::cerr << "Invalid Key : machdep.cpu.core_count";
+        exit(1);
+    }
+
+    processor_info_array_t core_info;
+    mach_msg_type_number_t info_count;
+
+    host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, reinterpret_cast<natural_t *>(&stats.core_count),
+    &core_info, &info_count);
+
+    const auto* info = reinterpret_cast<processor_cpu_load_info_t>(core_info);
+
+    // second reading, 500 ms later
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    processor_info_array_t core_info2;
+    host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, reinterpret_cast<natural_t *>(&stats.core_count),
+    &core_info2, &info_count);
+    auto* info2 = reinterpret_cast<processor_cpu_load_info_t>(core_info2);
+
+    for (int i = 0; i < stats.core_count; ++i) {
+        double core_prev_complete = info[i].cpu_ticks[CPU_STATE_IDLE] + info[i].cpu_ticks[CPU_STATE_USER] + info[i].cpu_ticks[CPU_STATE_SYSTEM] + info[i].cpu_ticks[CPU_STATE_NICE];
+        double core_prev_used     = core_prev_complete - info[i].cpu_ticks[CPU_STATE_IDLE];
+
+        double core_new_complete = info2[i].cpu_ticks[CPU_STATE_IDLE] + info2[i].cpu_ticks[CPU_STATE_USER] + info2[i].cpu_ticks[CPU_STATE_SYSTEM] + info2[i].cpu_ticks[CPU_STATE_NICE];
+        double core_new_used     = core_new_complete - info2[i].cpu_ticks[CPU_STATE_IDLE];
+
+        CpuCoreStats core{};
+        core.core_index = i;
+        core.type = CoreType::Efficiency; // placeholder until we look up the real type
+        core.usage = (core_new_used - core_prev_used) * 100 / (core_new_complete - core_prev_complete);
+        stats.cores.push_back(core);
+    }
     return stats;
 }
