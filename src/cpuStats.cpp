@@ -3,6 +3,8 @@
 #include <iostream>
 #include <mach/mach.h>
 #include <sys/sysctl.h>
+#include <stdlib.h>
+#include <thread>
 
 /*
  *
@@ -39,11 +41,11 @@ std::ostream& operator<<(std::ostream& os, const CpuCoreStats& core) {
 std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
     os << "Cpu STATS\n\n";
     os << "CPU: " << stats.name << '\n'
-       << "Usage: " << stats.usage << "% | Temp: " << stats.temp_c << "°C\n"
+       << "Usage: " << std::format("{:.2f}",stats.usage) << "% | Temp: " << stats.temp_c << "°C\n"
        << "Load Avg: " << stats.load_average[0] << ", "
        << stats.load_average[1] << ", "
        << stats.load_average[2] << '\n'
-       << "Cores (" << stats.cores.size() << "):\n";
+       << "Cores (" << stats.core_count << "):\n";
 
     for (const CpuCoreStats& core : stats.cores) {
         os << "  " << core << '\n';
@@ -64,17 +66,29 @@ CpuStats getCpuStats() {
     stats.name.resize(size-1);
 
     // get Core count
-    //if (sysctlbyname("hw.logicalcpu_max",nullptr,&size,nullptr,0)) {
-    //    std::cerr << "Invalid Key : hw.logicalcpu_max";
-    //    exit(1);
-    //}
-    //std::cout << size;
+    size = sizeof(stats.core_count);
+    if (sysctlbyname("machdep.cpu.core_count",&stats.core_count,&size,nullptr,0)) {
+        std::cerr << "Invalid Key : machdep.cpu.core_count";
+        exit(1);
+    }
 
-    // core stuff
-    //natural_t coreCount;
-    //processor_info_array_t coreTemp;
-    //mach_msg_type_number_t info_count;
+    getloadavg(stats.load_average.data(), 3);
 
-    //host_processor_info(mach_host_self(), PROCESSOR_TEMPERATURE, &coreCount, &coreTemp, &info_count);
+    // get CPU usage %
+    host_cpu_load_info_data_t load_info; // Struct with int array 4 elements
+//  -----unsigned int----- ---------------- = ------------4-----------
+    mach_msg_type_number_t host_info_outCnt = HOST_CPU_LOAD_INFO_COUNT;
+
+//  ------------------------   --This mac---        ---------3----------  ---------------  --*int---   -int array-   -----count-----
+    host_statistics( mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&load_info), &host_info_outCnt);
+    double prev_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
+    double prev_used     = prev_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    host_statistics( mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&load_info), &host_info_outCnt);
+    double new_complete = load_info.cpu_ticks[CPU_STATE_IDLE] + load_info.cpu_ticks[CPU_STATE_USER] + load_info.cpu_ticks[CPU_STATE_SYSTEM] + load_info.cpu_ticks[CPU_STATE_NICE];
+    double new_used     = new_complete - load_info.cpu_ticks[CPU_STATE_IDLE];
+
+    stats.usage = (new_used - prev_used) * 100 / (new_complete - prev_complete);
     return stats;
 }
