@@ -2,12 +2,30 @@
 #include "utils.hpp"
 
 #include <iostream>
+#include <CoreFoundation/CoreFoundation.h>
+#include <IOKit/hidsystem/IOHIDEventSystemClient.h>
+#include <string>
 #include <format>
 #include <mach/mach.h>
 #include <sys/sysctl.h>
 #include <stdlib.h>
 #include <chrono>
 #include <thread>
+
+extern "C" {
+typedef double IOHIDFloat;
+typedef struct __IOHIDEvent *IOHIDEventRef;
+typedef struct __IOHIDServiceClient *IOHIDServiceClientRef;
+
+#define IOHIDEventFieldBase(type) (type << 16)
+#define kIOHIDEventTypeTemperature 15
+
+IOHIDEventRef IOHIDServiceClientCopyEvent(IOHIDServiceClientRef, int64_t, int32_t, int64_t);
+IOHIDFloat IOHIDEventGetFloatValue(IOHIDEventRef event, int32_t field);
+IOHIDEventSystemClientRef IOHIDEventSystemClientCreate(CFAllocatorRef allocator);
+CFStringRef IOHIDServiceClientCopyProperty(IOHIDServiceClientRef service, CFStringRef property);
+int IOHIDEventSystemClientSetMatching(IOHIDEventSystemClientRef client, CFDictionaryRef match);
+}
 
 CpuStats getCpuStats() {
     CpuStats stats = {};
@@ -75,5 +93,28 @@ CpuStats getCpuStats() {
     stats.usage = used / total * 100;
     vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info), info_count * sizeof(integer_t));
     vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info2), info_count * sizeof(integer_t));
+
+    // Get temperature, IDK wtf is going on here
+	IOHIDEventSystemClientRef system = IOHIDEventSystemClientCreate(kCFAllocatorDefault);
+	CFArrayRef matchingsrvs = IOHIDEventSystemClientCopyServices(system);
+    CFIndex count =  CFArrayGetCount(matchingsrvs);
+    double temp_sum = 0;
+    int temp_count = 0;
+    for (int i = 0; i < count; ++i) {
+        auto sc = (IOHIDServiceClientRef)CFArrayGetValueAtIndex(matchingsrvs, i);
+        auto name = IOHIDServiceClientCopyProperty(sc, CFSTR("Product"));
+        if (!name)
+            continue;
+        char str[1024];
+        CFStringGetCString(name, str, 1024, kCFStringEncodingUTF8);
+        if (std::string(str).find("tdie") == std::string::npos)
+            continue;
+        IOHIDEventRef event = IOHIDServiceClientCopyEvent(sc, kIOHIDEventTypeTemperature, 0, 0);  // here we use ...CopyEvent
+        temp_sum += IOHIDEventGetFloatValue(event, IOHIDEventFieldBase(kIOHIDEventTypeTemperature));
+        temp_count++;
+    }
+    if (temp_count > 0)
+        stats.temp = temp_sum / temp_count;
+
     return stats;
 }

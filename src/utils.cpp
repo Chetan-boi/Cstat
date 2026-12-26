@@ -50,7 +50,7 @@ std::ostream& operator<<(std::ostream& os, const CpuCoreStats& core) {
 std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
     os << "Cpu STATS\n\n";
     os << "CPU: " << stats.name << '\n'
-       << "Usage: " << drawPercentBar(stats.usage) << "\033[K\nTemp: " << stats.temp_c << "°C\033[K\n"
+       << "Usage: " << drawPercentBar(stats.usage) << "\033[K\nTemp: " << std::format("{:.2f}",stats.temp) << "°C\033[K\n"
        << "Load Avg: " << stats.load_average[0] << ", "
        << stats.load_average[1] << ", "
        << stats.load_average[2] << "\033[K\n"
@@ -90,4 +90,3 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
     }
     return os;
 }
-

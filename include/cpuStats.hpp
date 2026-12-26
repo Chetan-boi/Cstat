@@ -19,7 +19,7 @@ struct CpuCoreStats {
 struct CpuStats {
     std::string name = std::string(1024, '\0');
     double usage{}; // in %
-    double temp_c{};
+    double temp{};
     int core_count = 0;
     std::array<double, 3> load_average{};
     std::vector<CpuCoreStats> cores;
