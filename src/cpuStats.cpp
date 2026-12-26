@@ -5,7 +5,6 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/hidsystem/IOHIDEventSystemClient.h>
 #include <string>
-#include <format>
 #include <mach/mach.h>
 #include <sys/sysctl.h>
 #include <stdlib.h>
@@ -25,7 +24,7 @@ IOHIDFloat IOHIDEventGetFloatValue(IOHIDEventRef event, int32_t field);
 IOHIDEventSystemClientRef IOHIDEventSystemClientCreate(CFAllocatorRef allocator);
 CFStringRef IOHIDServiceClientCopyProperty(IOHIDServiceClientRef service, CFStringRef property);
 int IOHIDEventSystemClientSetMatching(IOHIDEventSystemClientRef client, CFDictionaryRef match);
-}
+} // extern "C"
 
 CpuStats getCpuStats() {
     CpuStats stats = {};
@@ -64,7 +63,7 @@ CpuStats getCpuStats() {
     &core_info2, &info_count);
     auto* info2 = reinterpret_cast<processor_cpu_load_info_t>(core_info2);
 
-    int e_core_count = 0;
+    size_t e_core_count = 0;
     size = sizeof(e_core_count);
     if (sysctlbyname("hw.perflevel1.logicalcpu", &e_core_count, &size, nullptr, 0)) {
         std::cerr << "Invalid Key : hw.perflevel1.logicalcpu";
@@ -73,7 +72,7 @@ CpuStats getCpuStats() {
 
     double used{};
     double total{};
-    for (int i = 0; i < stats.core_count; ++i) {
+    for (size_t i = 0; i < stats.core_count; ++i) {
         double core_prev_complete = info[i].cpu_ticks[CPU_STATE_IDLE] + info[i].cpu_ticks[CPU_STATE_USER] + info[i].cpu_ticks[CPU_STATE_SYSTEM] + info[i].cpu_ticks[CPU_STATE_NICE];
         double core_prev_used     = core_prev_complete - info[i].cpu_ticks[CPU_STATE_IDLE];
 
@@ -101,18 +100,22 @@ CpuStats getCpuStats() {
     double temp_sum = 0;
     int temp_count = 0;
     for (int i = 0; i < count; ++i) {
-        auto sc = (IOHIDServiceClientRef)CFArrayGetValueAtIndex(matchingsrvs, i);
-        auto name = IOHIDServiceClientCopyProperty(sc, CFSTR("Product"));
+        const auto sc = (IOHIDServiceClientRef)CFArrayGetValueAtIndex(matchingsrvs, i);
+        const auto name = IOHIDServiceClientCopyProperty(sc, CFSTR("Product"));
         if (!name)
             continue;
         char str[1024];
         CFStringGetCString(name, str, 1024, kCFStringEncodingUTF8);
+        CFRelease(name);
         if (std::string(str).find("tdie") == std::string::npos)
             continue;
-        IOHIDEventRef event = IOHIDServiceClientCopyEvent(sc, kIOHIDEventTypeTemperature, 0, 0);  // here we use ...CopyEvent
+        IOHIDEventRef event = IOHIDServiceClientCopyEvent(sc, kIOHIDEventTypeTemperature, 0, 0);
         temp_sum += IOHIDEventGetFloatValue(event, IOHIDEventFieldBase(kIOHIDEventTypeTemperature));
         temp_count++;
+        CFRelease(event);
     }
+    CFRelease(matchingsrvs);
+    CFRelease(system);
     if (temp_count > 0)
         stats.temp = temp_sum / temp_count;
 

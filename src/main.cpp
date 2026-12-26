@@ -6,7 +6,6 @@
 #include <ostream>
 #include <string>
 #include <thread>
-#include <vector>
 
 int main() {
   while (true) {

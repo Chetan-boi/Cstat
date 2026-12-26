@@ -56,6 +56,8 @@ BatteryStatus getBatteryStatus() {
   CFStringGetCString(powerSource, buffer, sizeof(buffer),
                      kCFStringEncodingUTF8);
   batteryStatus.powerSourceState = std::string(buffer);
+  CFRelease(blob);
+  CFRelease(ps);
 
   return batteryStatus;
 }

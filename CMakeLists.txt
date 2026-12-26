@@ -14,3 +14,15 @@ target_link_libraries(Cstat PRIVATE
     "-framework IOKit"
     "-framework CoreFoundation"
 )
+
+target_compile_options(Cstat PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wshadow
+        -Wconversion
+        -Wsign-conversion
+        -Wold-style-cast
+        -Wconditional-uninitialized
+        -Wnull-dereference
+)
