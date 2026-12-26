@@ -8,8 +8,8 @@
 #include <thread>
 
 int main() {
+  std::cout << "\033[2J"; // clear the screen once
   while (true) {
-    std::cout << "\033[2J"; // clear the screen once
     std::cout << "\033[H";  // back to the top left, draw over the old frame
     const BatteryStatus batteryStatus = getBatteryStatus();
     std::cout << batteryStatus << std::endl;
