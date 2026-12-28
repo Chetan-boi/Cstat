@@ -2,6 +2,7 @@
 
 #include "batteryStatus.hpp"
 #include "cpuStats.hpp"
+#include "ramInfo.hpp"
 
 #include <iostream>
 #include <string>
@@ -12,3 +13,4 @@ std::ostream& operator<<(std::ostream&, CoreType);
 std::ostream& operator<<(std::ostream&, const CpuCoreStats&);
 std::ostream& operator<<(std::ostream&, const CpuStats&);
 std::ostream& operator<<(std::ostream&, const BatteryStatus&);
+std::ostream& operator<<(std::ostream&, const RamInfo&);
