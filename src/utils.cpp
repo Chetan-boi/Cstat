@@ -133,5 +133,12 @@ std::ostream &operator<<(std::ostream &os, const RamInfo &ramInfo) {
     << "Available: " << ramInfo.available << " B\n"
     << "Used: " << ramInfo.used << " B\n";
 
+    os << "SwapInfo\n\n"
+    << "Total: " << ramInfo.swapTotal << " B\n"
+    << "Free: " << ramInfo.swapFree << " B\n"
+    << "Used: " << ramInfo.swapUsed << " B\n";
+
+    os << "Pressure Level: " << ramInfo.pressureLevel << "\n";
+
     return os;
 }
