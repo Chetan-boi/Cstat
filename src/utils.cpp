@@ -5,7 +5,7 @@
 #include <iostream>
 #include <format>
 
-Color lerpColor(const Color c1, const Color c2, double t) {
+static Color lerpColor(const Color c1, const Color c2, double t) {
     t = std::clamp(t, 0.0, 1.0);
     return {
         .r = static_cast<uint8_t>((1 - t) * c1.r + t * c2.r),
@@ -14,18 +14,20 @@ Color lerpColor(const Color c1, const Color c2, double t) {
     };
 }
 
-Color getColor(const double usage) {
-    const Color green  = {166, 227, 161};
-    const Color yellow = {250, 204, 21};
-    const Color red    = {239, 68, 68};
+static Color getColor(const double usage, const float warnTreshold = 45.0f, const float criticalTreshold = 60.0f) {
+    constexpr Color green  = {.r = 166, .g = 227, .b = 161};
+    constexpr Color yellow = {.r = 250, .g = 204, .b = 21};
+    constexpr Color red    = {.r = 239, .g = 68, .b = 68};
 
-    if (usage < 60.0f) return green;
-    if (usage < 65.0f) return lerpColor(green, yellow, (usage - 60.0f) / 5.0f);
-    return lerpColor(yellow, red, (usage - 65.0f) / 35.0f);
+    const float gap = criticalTreshold - warnTreshold;
+
+    if (usage < warnTreshold) return green;
+    if (usage < criticalTreshold) return lerpColor(green, yellow, (usage - warnTreshold) / gap);
+    return lerpColor(yellow, red, (usage - criticalTreshold) / (100.0f - criticalTreshold));
 }
 
 // TODO: Add width
-[[nodiscard]]std::string drawPercentBar(const double usage,bool colorPercentValue,const Color color) {
+[[nodiscard]]std::string drawPercentBar(const double usage, const bool colorPercentValue,const Color color) {
     const uint8_t r = color.r;
     const uint8_t g = color.g;
     const uint8_t b = color.b;
@@ -95,7 +97,6 @@ std::ostream& operator<<(std::ostream& os, const CpuStats& stats) {
     return os;
 }
 
-
 std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
     os << "Battery Status\n\n";
     if (bs.powerSourceState == "Battery Power") {
@@ -121,5 +122,16 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
     } else {
         os << "Time Till Full: " << bs.timeTillFull << " Minutes\033[K\n";
     }
+    return os;
+}
+
+std::ostream &operator<<(std::ostream &os, const RamInfo &ramInfo) {
+    os << "Ram Info\n\n"
+    << "Total: " << ramInfo.total << " B\n"
+    << "Free: " << ramInfo.free << " B\n"
+    << "Cache: " << ramInfo.cache << " B\n"
+    << "Available: " << ramInfo.available << " B\n"
+    << "Used: " << ramInfo.used << " B\n";
+
     return os;
 }

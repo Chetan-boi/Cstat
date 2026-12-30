@@ -15,6 +15,8 @@ int main() {
     std::cout << batteryStatus << std::endl;
     const CpuStats cpuStats = getCpuStats();
     std::cout << cpuStats << std::endl;
+    const RamInfo ramInfo = getRamInfo();
+    std::cout << ramInfo << std::endl;
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
   }
 }
