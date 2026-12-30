@@ -7,7 +7,11 @@
 #include <iostream>
 #include <string>
 
-std::string drawPercentBar(double usage, uint8_t r = 255, uint8_t g = 255, uint8_t b = 255);
+struct Color {
+    uint8_t r, g, b;
+};
+
+std::string drawPercentBar(double usage, bool colorPercentValue = false, Color color = {255, 255, 255});
 
 std::ostream& operator<<(std::ostream&, CoreType);
 std::ostream& operator<<(std::ostream&, const CpuCoreStats&);

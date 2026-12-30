@@ -90,6 +90,7 @@ CpuStats getCpuStats() {
     }
     // calc cpu usage
     stats.usage = used / total * 100;
+
     vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info), info_count * sizeof(integer_t));
     vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(core_info2), info_count * sizeof(integer_t));
 
