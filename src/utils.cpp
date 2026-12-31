@@ -5,6 +5,12 @@
 #include <iostream>
 #include <format>
 
+static constexpr double bytesToKiB(uint64_t);
+static constexpr double bytesToMiB(uint64_t);
+static constexpr double bytesToGiB(uint64_t);
+
+std::string formatBytes(uint64_t);
+
 static Color lerpColor(const Color c1, const Color c2, double t) {
     t = std::clamp(t, 0.0, 1.0);
     return {
@@ -127,18 +133,44 @@ std::ostream &operator<<(std::ostream &os, const BatteryStatus &bs) {
 
 std::ostream &operator<<(std::ostream &os, const RamInfo &ramInfo) {
     os << "Ram Info\n\n"
-    << "Total: " << ramInfo.total << " B\n"
-    << "Free: " << ramInfo.free << " B\n"
-    << "Cache: " << ramInfo.cache << " B\n"
-    << "Available: " << ramInfo.available << " B\n"
-    << "Used: " << ramInfo.used << " B\n";
+    << "Total: " << formatBytes(ramInfo.total) << "\n"
+    << "Free: " << formatBytes(ramInfo.free) << "\n"
+    << "Cache: " << formatBytes(ramInfo.cache) << "\n"
+    << "Available: " << formatBytes(ramInfo.available) << "\n"
+    << "Used: " << formatBytes(ramInfo.used) << "\n";
 
     os << "SwapInfo\n\n"
-    << "Total: " << ramInfo.swapTotal << " B\n"
-    << "Free: " << ramInfo.swapFree << " B\n"
-    << "Used: " << ramInfo.swapUsed << " B\n";
+    << "Total: " << formatBytes(ramInfo.swapTotal) << "\n"
+    << "Free: " << formatBytes(ramInfo.swapFree) << "\n"
+    << "Used: " << formatBytes(ramInfo.swapUsed) << "\n";
 
     os << "Pressure Level: " << ramInfo.pressureLevel << "\n";
 
     return os;
+}
+
+constexpr double bytesToKiB(uint64_t bytes) {
+    return static_cast<double>(bytes) / 1024.0;
+}
+
+constexpr double bytesToMiB(uint64_t bytes) {
+    return static_cast<double>(bytes) / (1024.0 * 1024.0);
+}
+
+constexpr double bytesToGiB(uint64_t bytes) {
+    return static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0);
+}
+std::string formatBytes(uint64_t bytes) {
+    constexpr uint64_t KiB = 1024;
+    constexpr uint64_t MiB = 1024 * KiB;
+    constexpr uint64_t GiB = 1024 * MiB;
+
+    if (bytes >= GiB) {
+        return std::format("{:.2f} GiB", bytesToGiB(bytes));
+    } else if (bytes >= MiB) {
+        return std::format("{:.1f} MiB", bytesToMiB(bytes));
+    } else if (bytes >= KiB) {
+        return std::format("{:.1f} KiB", bytesToKiB(bytes));
+    }
+    return std::format("{} B", bytes);
 }

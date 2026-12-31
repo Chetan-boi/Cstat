@@ -13,13 +13,13 @@ RamInfo getRamInfo() {
 
     // get used ram
     vm_statistics64 info{};
-    mach_msg_type_number_t s = sizeof(info);
+    mach_msg_type_number_t s = HOST_VM_INFO64_COUNT;
     if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&info), &s)) {
         std::cerr << "Invalid Key : HOST_VM_INFO64";
         exit(1);
     }
-    ramInfo.free = info.free_count * 16384; // page size * 16kib
-    ramInfo.cache = (info.inactive_count + info.purgeable_count) * 16384;
+    ramInfo.free = info.free_count * 16384ULL; // page size * 16kib
+    ramInfo.cache = (info.inactive_count + info.purgeable_count) * 16384ULL;
     ramInfo.available      = ramInfo.cache + ramInfo.free;
 
     // set available and free
