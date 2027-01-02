@@ -36,7 +36,7 @@ I always wanted to make something like this since i got a new macbook, I missed 
 ```bash
 git clone https://github.com/Chetan-boi/Cstat
 cd Cstat
-cmake -B Build
-cmake --build Build
-./Build/Cstat
+cmake -B build
+cmake --build build
+./build/Cstat
 ```

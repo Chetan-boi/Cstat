@@ -20,3 +20,5 @@ cmake-build-*/
 REFERENCE
 
 OUTPUT.txt
+
+Cstat-macos-arm64.tar.gz
