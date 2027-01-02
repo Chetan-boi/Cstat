@@ -6,12 +6,12 @@ It pulls battery, CPU, and RAM stats straight from IOKit, CoreFoundation, Mach, 
 ## Screenshots
 
 Next to btop
-![Cstat Demo](assets/Next_to_BTOP.png)
+![Cstat Demo](assets/Next_to_btop.png)
 
 Under load:
-![Cstat under load](assets/Under_load.png)
+![Cstat under load](assets/under_load.png)
 
-## What is shows
+## What it shows
 
 - Battery percentage, charging state, low power mode, and time left until empty or full
 - CPU brand, load average, overall usage, and per-core usage
