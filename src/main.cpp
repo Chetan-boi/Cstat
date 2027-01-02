@@ -8,10 +8,12 @@
 #include <thread>
 
 int main() {
+  // TODO: Const stuff outside while true loop
+  // TODO: Replace with TUI
   std::cout << "\033[?25l";
   std::cout << "\033[2J"; // clear the screen once
   while (true) {
-    std::cout << "\033[H";  // back to the top left, draw over the old frame
+    std::cout << "\033[H"; // back to the top left, draw over the old frame
     const BatteryStatus batteryStatus = getBatteryStatus();
     std::cout << batteryStatus << std::endl;
     const CpuStats cpuStats = getCpuStats();
